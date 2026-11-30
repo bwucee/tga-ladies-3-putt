@@ -1,1 +1,241 @@
-<!doctype html><html lang="en-NZ"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tga Ladies 3 Putt</title><style>*{box-sizing:border-box}body{margin:0;background:#edf2ee;color:#18382b;font:17px system-ui,sans-serif}main{max-width:600px;margin:auto;padding:16px}header{background:#174c36;color:white;padding:20px;border-radius:14px}h1{font-size:26px;margin:0 0 8px}section{background:white;border-radius:12px;padding:16px;margin:14px 0}select,button,input{font:inherit;min-height:44px;border:1px solid #a7b9ac;border-radius:8px;padding:8px}select{width:100%;background:white}label{display:block;margin-bottom:8px}.player{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #e0e7e2}.player select{width:105px}.player span{flex:1}button{background:#174c36;color:white;width:100%;font-weight:bold}small{display:block;margin-top:8px}#status{position:sticky;bottom:0;background:#edf2ee;padding:12px 0}#message{white-space:pre-wrap}button.secondary{background:white;color:#174c36;margin-top:10px}</style></head><body><main><header><h1>Tga Ladies 3 Putt</h1><div id="date"></div><small>Trial version · Sample players only</small></header><form id="form"><section><label for="collector">Results collected by</label><select id="collector" required><option value="">Select your name</option></select></section><section><strong>Enter today's results</strong><small>Choose 0 if the player had no three-putts, or Away if not playing.</small><div id="players"></div></section><div id="status"><p id="progress" aria-live="polite"></p><button type="submit">Review results</button></div></form><section id="review" hidden><h2>Check results</h2><div id="message"></div><button id="confirm" type="button">Submit trial results</button><button class="secondary" id="back" type="button">Return to editing</button></section><section id="done" hidden aria-live="polite"><h2>Trial submission complete</h2><p>No results have been sent or permanently saved.</p><button id="reset">Start another trial</button></section></main><script>const names=['Alice Bennett','Beth Collins','Carol Dawson','Diana Ellis','Elaine Foster','Fiona Grant','Grace Harris','Helen Irving','Irene Jones','Jane Kelly','Kate Lewis','Linda Moore','Margaret Neal','Nancy Owen','Patricia Price'];const $=id=>document.getElementById(id);$('date').textContent=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',dateStyle:'full'}).format(new Date());const fields=[];names.forEach((name,i)=>{$('collector').add(new Option(name,name));const row=document.createElement('label');row.className='player';const span=document.createElement('span');span.textContent=name;const s=document.createElement('select');s.required=true;s.setAttribute('aria-label',name+' three-putts');s.add(new Option('Select',''));for(let n=0;n<=18;n++)s.add(new Option(String(n),String(n)));s.add(new Option('Away','away'));row.append(span,s);$('players').append(row);fields.push(s);s.addEventListener('change',progress)});function progress(){$('progress').textContent=fields.filter(s=>s.value!=='').length+' of '+names.length+' players completed'}progress();$('form').onsubmit=e=>{e.preventDefault();const playing=fields.filter(s=>s.value!=='away');$('message').textContent=$('date').textContent+'\nCollected by: '+$('collector').value+'\nPlaying: '+playing.length+' · Away: '+(names.length-playing.length)+'\nTotal three-putts: '+playing.reduce((a,s)=>a+Number(s.value),0)+'\n\n'+names.map((n,i)=>n+': '+(fields[i].value==='away'?'Away':fields[i].value)).join('\n');$('form').hidden=true;$('review').hidden=false;window.scrollTo(0,0)};$('back').onclick=()=>{$('review').hidden=true;$('form').hidden=false};$('confirm').onclick=()=>{$('review').hidden=true;$('done').hidden=false;window.scrollTo(0,0)};$('reset').onclick=()=>{$('form').reset();progress();$('done').hidden=true;$('form').hidden=false};</script></body></html>
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#173d2b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ladies 3 Putt">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" href="./icon-192.png">
+  <title>Tga Ladies 3 Putt</title>
+  <style>
+    :root { color-scheme: light; background: #eef2e9; color: #193526; font: 112.5%/1.45 system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #173d2b; color: #fff; border-bottom: 5px solid #bb9b53; }
+    .masthead, main { max-width: 39rem; margin: auto; padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left)); }
+    .masthead { padding-top: max(1rem, env(safe-area-inset-top)); display: flex; align-items: center; gap: .8rem; }
+    .masthead img { width: 2.8rem; height: 2.8rem; border: 1px solid #b9a16a; border-radius: 50%; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.15; margin: 0; }
+    h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); }
+    h2 { font-size: 1.45rem; }
+    p { margin: .45rem 0 0; }
+    main { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .preview { color: #465849; margin: 0 0 .85rem; font-size: .9rem; }
+    .card { background: #fff; border: 1px solid #b9c7b8; border-radius: .75rem; padding: .85rem; margin: 0 0 .85rem; }
+    label, .name { font-weight: 650; }
+    button, select { font: inherit; min-height: 48px; border-radius: .45rem; }
+    select { width: 100%; color: #193526; border: 1px solid #728b78; background: #fff; padding: .35rem .4rem; }
+    select:disabled { background: #edf0eb; color: #526356; opacity: 1; }
+    #collector { margin-top: .35rem; }
+    .roster-heading { margin-bottom: .65rem; }
+    .columns, .player { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4rem, 5.25rem) minmax(2.65rem, 3rem); align-items: center; gap: .45rem; }
+    .columns { font-size: .8rem; font-weight: 700; text-align: center; padding: .35rem 0; }
+    .columns span:first-child { text-align: left; }
+    .player { border-top: 1px solid #dce5dc; padding: .4rem 0; scroll-margin-block: 1rem 8rem; }
+    .name { overflow-wrap: anywhere; }
+    .away { display: grid; place-items: center; min-height: 48px; cursor: pointer; }
+    .away input { margin: 0; width: 1.4rem; height: 1.4rem; accent-color: #21583b; cursor: pointer; }
+    .actions { position: sticky; bottom: 0; background: #eef2e9; border-top: 1px solid #b9c7b8; padding: .5rem 0 max(.55rem, env(safe-area-inset-bottom)); }
+    #progress { margin: 0 0 .4rem; font-weight: 650; }
+    button { width: 100%; background: #21583b; color: #fff; border: 1px solid #21583b; font-weight: 700; padding: .55rem .75rem; cursor: pointer; }
+    button.secondary { background: #fff; color: #21583b; margin-top: .55rem; }
+    :focus-visible { outline: 3px solid #986416; outline-offset: 2px; }
+    [aria-invalid="true"] { border: 2px solid #a12622; }
+    #error { color: #a12622; font-weight: 650; margin: .4rem 0; }
+    .summary { margin: .7rem 0; padding-left: 1.25rem; }
+    .results { list-style: none; padding: 0; margin: 0 0 .85rem; }
+    .results li { display: flex; justify-content: space-between; gap: .75rem; border-top: 1px solid #dce5dc; padding: .45rem 0; }
+    #done button { margin-top: .85rem; }
+    @media (max-height: 420px) { .actions { position: static; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="masthead">
+      <img src="./icon-192.png" alt="">
+      <div><h1>Tga Ladies 3 Putt</h1><p><time id="date"></time></p></div>
+    </div>
+  </header>
+  <main>
+    <p class="preview">Trial preview · Sample players</p>
+    <form id="form" novalidate>
+      <div class="card">
+        <label for="collector">Results collector</label>
+        <select id="collector" required><option value="">Select a name</option></select>
+      </div>
+      <section class="card" aria-labelledby="entry-title">
+        <div class="roster-heading">
+          <h2 id="entry-title">Today’s results</h2>
+          <p>Choose 0–18 three-putts for each player, or tick Away.</p>
+        </div>
+        <div class="columns" aria-hidden="true"><span>Player</span><span>3-putts</span><span>Away</span></div>
+        <div id="players"></div>
+      </section>
+      <div class="actions">
+        <p id="progress" role="status"></p>
+        <p id="error" role="alert"></p>
+        <button type="submit">Review results</button>
+      </div>
+    </form>
+    <section id="review" class="card" hidden aria-labelledby="review-title">
+      <h2 id="review-title" tabindex="-1">Check results</h2>
+      <ul id="summary" class="summary"></ul>
+      <ul id="results" class="results"></ul>
+      <button id="confirm" type="button">Submit trial results</button>
+      <button id="back" class="secondary" type="button">Return to editing</button>
+    </section>
+    <section id="done" class="card" hidden aria-labelledby="done-title">
+      <h2 id="done-title" tabindex="-1">Trial submission complete</h2>
+      <p id="receipt"></p>
+      <p>This preview keeps the results on this screen for this session only.</p>
+      <button id="reset" type="button">Start another trial</button>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const names = [
+      'Alice Bennett', 'Beth Collins', 'Carol Dawson', 'Diana Ellis', 'Elaine Foster',
+      'Fiona Grant', 'Grace Harris', 'Helen Irving', 'Irene Jones', 'Jane Kelly',
+      'Kate Lewis', 'Linda Moore', 'Margaret Neal', 'Nancy Owen', 'Patricia Price'
+    ];
+    const get = id => document.getElementById(id);
+    const form = get('form');
+    const collector = get('collector');
+    const error = get('error');
+    const timezone = { timeZone: 'Pacific/Auckland' };
+    const longDate = new Intl.DateTimeFormat('en-NZ', { ...timezone, dateStyle: 'full' });
+    const dateParts = new Intl.DateTimeFormat('en-NZ', {
+      ...timezone, year: 'numeric', month: '2-digit', day: '2-digit'
+    });
+    let playingDate;
+    let trial;
+
+    function setPlayingDate(now = new Date()) {
+      const parts = Object.fromEntries(dateParts.formatToParts(now).map(({ type, value }) => [type, value]));
+      playingDate = longDate.format(now);
+      get('date').dateTime = [parts.year, parts.month, parts.day].join('-');
+      get('date').textContent = playingDate;
+    }
+
+    const players = names.map(name => {
+      collector.add(new Option(name, name));
+      const row = document.createElement('div');
+      row.className = 'player';
+      const label = document.createElement('span');
+      label.className = 'name';
+      label.textContent = name;
+      const score = document.createElement('select');
+      score.setAttribute('aria-label', name + ' three-putts');
+      score.add(new Option('—', ''));
+      for (let count = 0; count <= 18; count++) score.add(new Option(String(count), String(count)));
+      const awayLabel = document.createElement('label');
+      awayLabel.className = 'away';
+      const away = document.createElement('input');
+      away.type = 'checkbox';
+      away.setAttribute('aria-label', name + ' away');
+      awayLabel.append(away);
+      row.append(label, score, awayLabel);
+      get('players').append(row);
+      return { name, score, away };
+    });
+
+    const counted = ({ score, away }) => away.checked || score.value !== '';
+
+    function updateProgress() {
+      const completed = players.filter(counted).length;
+      get('progress').textContent = completed + ' of ' + players.length + ' players accounted for';
+    }
+
+    function clearError(control) {
+      control.removeAttribute('aria-invalid');
+      if (!form.querySelector('[aria-invalid="true"]')) error.textContent = '';
+    }
+
+    for (const { score, away } of players) {
+      away.addEventListener('change', () => {
+        if (away.checked) score.value = '';
+        score.disabled = away.checked;
+        clearError(score);
+        updateProgress();
+      });
+      score.addEventListener('change', () => {
+        clearError(score);
+        updateProgress();
+      });
+    }
+    collector.addEventListener('change', () => clearError(collector));
+
+    function show(section, focus) {
+      for (const id of ['form', 'review', 'done']) get(id).hidden = id !== section;
+      window.scrollTo(0, 0);
+      get(focus).focus({ preventScroll: true });
+    }
+
+    function addItem(list, text, value) {
+      const item = document.createElement('li');
+      item.textContent = text;
+      if (value !== undefined) {
+        const result = document.createElement('strong');
+        result.textContent = value;
+        item.append(result);
+      }
+      list.append(item);
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const incomplete = players.find(player => !counted(player));
+      if (!collector.value || incomplete) {
+        const target = collector.value ? incomplete.score : collector;
+        error.textContent = collector.value
+          ? 'Enter three-putts or tick Away for ' + incomplete.name + '.'
+          : 'Choose the results collector.';
+        target.setAttribute('aria-invalid', 'true');
+        target.focus();
+        target.scrollIntoView({ block: 'center' });
+        return;
+      }
+
+      const results = players.map(({ name, score, away }) => ({
+        name, threePutts: away.checked ? null : Number(score.value)
+      }));
+      const playing = results.filter(result => result.threePutts !== null);
+      trial = { date: playingDate, collector: collector.value, results };
+      const summaries = [
+        trial.date,
+        'Collected by ' + trial.collector,
+        playing.length + ' playing · ' + (results.length - playing.length) + ' away',
+        'Total three-putts: ' + playing.reduce((total, result) => total + result.threePutts, 0)
+      ];
+      get('summary').replaceChildren();
+      get('results').replaceChildren();
+      for (const summary of summaries) addItem(get('summary'), summary);
+      for (const result of trial.results) addItem(get('results'), result.name, result.threePutts ?? 'Away');
+      show('review', 'review-title');
+    });
+
+    get('back').addEventListener('click', () => show('form', 'collector'));
+    get('confirm').addEventListener('click', () => {
+      get('receipt').textContent = trial.collector + ' completed all ' + trial.results.length + ' player results for ' + trial.date + '.';
+      show('done', 'done-title');
+    });
+    get('reset').addEventListener('click', () => {
+      form.reset();
+      for (const { score } of players) score.disabled = false;
+      form.querySelectorAll('[aria-invalid]').forEach(control => control.removeAttribute('aria-invalid'));
+      error.textContent = '';
+      trial = undefined;
+      for (const id of ['summary', 'results', 'receipt']) get(id).replaceChildren();
+      setPlayingDate();
+      updateProgress();
+      show('form', 'collector');
+    });
+
+    setPlayingDate();
+    updateProgress();
+  </script>
+</body>
+</html>
