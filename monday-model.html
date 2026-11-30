@@ -36,6 +36,13 @@
     .name { overflow-wrap: anywhere; }
     .away { display: grid; place-items: center; min-height: 48px; cursor: pointer; }
     .away input { margin: 0; width: 1.4rem; height: 1.4rem; accent-color: #21583b; cursor: pointer; }
+    .payment { grid-column: 1 / -1; display: flex; gap: 0 .75rem; align-items: center; flex-wrap: wrap; font-size: .9rem; }
+    .payment label { display: inline-flex; min-height: 48px; align-items: center; gap: .4rem; cursor: pointer; }
+    .payment input { margin: 0; width: 1.3rem; height: 1.3rem; accent-color: #21583b; }
+    .payment [hidden] { display: none; }
+    .balance { margin-left: auto; font-weight: 700; }
+    .balance.owing { color: #81431d; }
+    #results strong { text-align: right; }
     .actions { position: sticky; bottom: 0; background: #eef2e9; border-top: 1px solid #b9c7b8; padding: .5rem 0 max(.55rem, env(safe-area-inset-bottom)); }
     #progress { margin: 0 0 .4rem; font-weight: 650; }
     button { width: 100%; background: #21583b; color: #fff; border: 1px solid #21583b; font-weight: 700; padding: .55rem .75rem; cursor: pointer; }
@@ -76,6 +83,8 @@
         <div class="roster-heading">
           <h2 id="entry-title">Round results</h2>
           <p>Choose 0–18 three-putts for each player, or tick Away.</p>
+          <p>Tick Paid for this Monday’s $2, even if the player is Away. Tick Pay earlier dues only when you collect that full amount.</p>
+          <p id="legacy-note" hidden>Older rounds had no payment tracker. Check what was already collected and update those Mondays before relying on the balances.</p>
         </div>
         <div class="columns" aria-hidden="true"><span>Player</span><span>3-putts</span><span>Away</span></div>
         <div id="players"></div>
@@ -103,6 +112,7 @@
       <h2 id="saved-title">Saved Mondays</h2>
       <p id="storage-message" role="alert"></p>
       <p id="archive-count" role="status"></p>
+      <p id="archive-dues"></p>
       <ul id="archive" class="results"></ul>
       <button type="button" id="export">Download all results for Excel</button>
       <p>Open the CSV in Excel. In Anne’s workbook, clear the existing data rows on Raw Results and paste the full export into A2 without its header. The Summary updates automatically.</p>
@@ -125,6 +135,8 @@
       ...timezone, year: 'numeric', month: '2-digit', day: '2-digit'
     });
     const monday = get('monday');
+    const weeklyDues = 2;
+    const money = amount => '$' + amount;
     const storageKey = 'tga-ladies-monday-model-v1';
     const storageMessage = get('storage-message');
     let rounds = {};
@@ -165,12 +177,35 @@
       away.type = 'checkbox';
       away.setAttribute('aria-label', name + ' away');
       awayLabel.append(away);
-      row.append(label, score, awayLabel);
+      const payment = document.createElement('div');
+      payment.className = 'payment';
+      const paidLabel = document.createElement('label');
+      const paid = document.createElement('input');
+      paid.type = 'checkbox';
+      paid.setAttribute('aria-label', name + ' paid this Monday’s $2');
+      paidLabel.append(paid, 'Paid $2');
+      const catchUpLabel = document.createElement('label');
+      const catchUp = document.createElement('input');
+      catchUp.type = 'checkbox';
+      const catchUpText = document.createElement('span');
+      catchUpLabel.append(catchUp, catchUpText);
+      const balance = document.createElement('output');
+      balance.className = 'balance';
+      balance.setAttribute('aria-label', name + ' dues through selected Monday');
+      payment.append(paidLabel, balance, catchUpLabel);
+      row.append(label, score, awayLabel, payment);
       get('players').append(row);
-      return { name, score, away };
+      return { name, score, away, paid, catchUp, catchUpLabel, catchUpText, balance, earlier: [] };
     });
 
     const counted = ({ score, away }) => away.checked || score.value !== '';
+    const unpaid = ({ paidOn }) => !paidOn;
+
+    function updateBalance(player) {
+      const due = weeklyDues * ((player.paid.checked ? 0 : 1) + (player.catchUp.checked ? 0 : player.earlier.length));
+      player.balance.textContent = due ? money(due) + ' due' : 'All paid';
+      player.balance.classList.toggle('owing', due > 0);
+    }
 
     function updateProgress() {
       const completed = players.filter(counted).length;
@@ -195,6 +230,10 @@
       });
     }
     collector.addEventListener('change', () => clearError(collector));
+    for (const player of players) {
+      player.paid.addEventListener('change', () => updateBalance(player));
+      player.catchUp.addEventListener('change', () => updateBalance(player));
+    }
 
     function show(section, focus) {
       for (const id of ['form', 'review', 'done']) get(id).hidden = id !== section;
@@ -216,11 +255,21 @@
     function loadRound() {
       const round = rounds[monday.value];
       collector.value = round?.collector ?? '';
-      players.forEach(({ score, away }, i) => {
-        const result = round?.results[i];
+      const earlierRounds = Object.values(rounds).filter(saved => saved.key < monday.value);
+      players.forEach(player => {
+        const { name, score, away, paid, catchUp, catchUpLabel, catchUpText } = player;
+        const result = round?.results.find(entry => entry.name === name);
         away.checked = result?.threePutts === null;
         score.disabled = away.checked;
         score.value = result?.threePutts ?? '';
+        paid.checked = Boolean(result?.paidOn);
+        catchUp.checked = false;
+        player.earlier = earlierRounds.filter(saved => saved.results.some(entry => entry.name === name && unpaid(entry))).map(saved => saved.key);
+        catchUpLabel.hidden = player.earlier.length === 0;
+        catchUp.disabled = catchUpLabel.hidden;
+        catchUpText.textContent = 'Pay ' + money(weeklyDues * player.earlier.length) + ' earlier dues';
+        catchUp.setAttribute('aria-label', name + ': ' + catchUpText.textContent);
+        updateBalance(player);
       });
       form.querySelectorAll('[aria-invalid]').forEach(control => control.removeAttribute('aria-invalid'));
       error.textContent = '';
@@ -230,6 +279,11 @@
     function renderArchive() {
       const dates = Object.keys(rounds).sort().reverse();
       get('archive-count').textContent = dates.length ? dates.length + ' saved' : 'No Mondays saved yet.';
+      const savedEntries = Object.values(rounds).flatMap(round => round.results);
+      get('archive-dues').textContent = dates.length
+        ? 'Total outstanding: ' + money(savedEntries.filter(unpaid).length * weeklyDues)
+        : '';
+      get('legacy-note').hidden = !savedEntries.some(entry => !Object.hasOwn(entry, 'paidOn'));
       const entries = dates.map(date => {
         const row = document.createElement('li');
         row.textContent = formatMonday(date);
@@ -290,8 +344,9 @@
         return;
       }
 
-      const results = players.map(({ name, score, away }) => ({
-        name, threePutts: away.checked ? null : Number(score.value)
+      const results = players.map(({ name, score, away, paid }) => ({
+        name, threePutts: away.checked ? null : Number(score.value),
+        paidOn: paid.checked ? (rounds[monday.value]?.results.find(entry => entry.name === name)?.paidOn || monday.value) : null
       }));
       const playing = results.filter(result => result.threePutts !== null);
       trial = { key: monday.value, date: formatMonday(monday.value), collector: collector.value, results };
@@ -304,13 +359,32 @@
       get('summary').replaceChildren();
       get('results').replaceChildren();
       for (const summary of summaries) addItem(get('summary'), summary);
-      for (const result of trial.results) addItem(get('results'), result.name, result.threePutts ?? 'Away');
+      players.forEach((player, i) => {
+        const result = results[i];
+        const score = result.threePutts === null ? 'Away' : result.threePutts + ' three-putts';
+        const payment = !result.paidOn ? '$2 unpaid'
+          : result.paidOn === trial.key ? 'Paid' : 'Paid later';
+        const earlier = player.catchUp.checked ? ' · Collect ' + money(weeklyDues * player.earlier.length) + ' earlier dues' : '';
+        addItem(get('results'), result.name, score + ' · ' + payment + earlier);
+      });
       show('review', 'review-title');
     });
 
     get('back').addEventListener('click', () => show('form', 'collector'));
     get('confirm').addEventListener('click', () => {
       const updated = { ...rounds, [trial.key]: trial };
+      const settlements = new Map(
+        players.filter(player => player.catchUp.checked).map(player => [player.name, new Set(player.earlier)])
+      );
+      for (const [date, round] of Object.entries(rounds)) {
+        if (![...settlements.values()].some(dates => dates.has(date))) continue;
+        updated[date] = {
+          ...round,
+          results: round.results.map(entry => settlements.get(entry.name)?.has(date) && unpaid(entry)
+            ? { ...entry, paidOn: trial.key }
+            : entry)
+        };
+      }
       try {
         localStorage.setItem(storageKey, JSON.stringify(updated));
       } catch {
@@ -321,7 +395,7 @@
       rounds = updated;
       storageMessage.textContent = '';
       renderArchive();
-      get('receipt').textContent = trial.collector + ' completed all ' + trial.results.length + ' player results for ' + trial.date + '.';
+      get('receipt').textContent = trial.collector + ' saved the scores and payments for all ' + trial.results.length + ' players for ' + trial.date + '.';
       show('done', 'done-title');
     });
     get('reset').addEventListener('click', () => {
